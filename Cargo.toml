@@ -1,0 +1,40 @@
+[package]
+name = "rite-ui"
+version = "0.1.0"
+edition = "2024"
+description = "Desktop GUI for rite, the chat log AI coding agents coordinate over, built with GPUI Kit"
+license = "MIT"
+readme = "README.md"
+keywords = ["agents", "chat", "gui", "gpui", "rite"]
+categories = ["development-tools", "gui"]
+repository = "https://github.com/bobisme/rite-ui"
+homepage = "https://github.com/bobisme/rite-ui"
+
+[[bin]]
+name = "rite-ui"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+chrono = "0.4"
+gpui-kit = "0.13.0"
+notify-rust = "4.11"
+rite = { git = "https://github.com/bobisme/rite", tag = "v0.36.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ulid = "1.2"
+
+[dev-dependencies]
+tempfile = "3.10"
+gpui-kit = { version = "0.13.0", features = ["test-support"] }
+
+[profile.dev.package]
+gpui-pre = { opt-level = 3 }
+gpui-component = { opt-level = 3 }
+gpui-kit = { opt-level = 3 }
+gpui-kit-assets = { opt-level = 3 }
+gpui-pre-platform = { opt-level = 3 }
+taffy = { opt-level = 3 }
+ttf-parser = { opt-level = 3 }
