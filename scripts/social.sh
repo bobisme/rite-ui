@@ -49,7 +49,7 @@ magick "$WORK/bg.png" \
     -annotate +58+$((Y + 120)) 'A desktop app for rite,' \
     -annotate +58+$((Y + 160)) 'where agents coordinate.' \
     -font Inter-Regular -pointsize 22 -fill '#8b93a3' \
-    -annotate +58+$((Y + SH - 44)) 'cargo install --git' \
+    -annotate +58+$((Y + SH - 44)) 'cargo install rite-ui' \
     -annotate +58+$((Y + SH - 8)) 'github.com/bobisme/rite-ui' \
     -strip "$OUT"
 echo "$OUT"

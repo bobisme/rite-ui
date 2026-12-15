@@ -6549,9 +6549,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "rite"
-version = "0.36.0"
-source = "git+https://github.com/bobisme/rite?tag=v0.36.0#f4715127510b15604306f08a4224098b7a7b1fdf"
+name = "rite-chat"
+version = "0.36.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3004bea0003a19c3d5aab675d29a5211c7e3ffaa3df96380db21fc666ef30028"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6590,7 +6591,7 @@ dependencies = [
  "chrono",
  "gpui-kit",
  "notify-rust",
- "rite",
+ "rite-chat",
  "serde",
  "serde_json",
  "tempfile",

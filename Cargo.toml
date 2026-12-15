@@ -8,7 +8,7 @@ readme = "README.md"
 keywords = ["agents", "chat", "gui", "gpui", "rite"]
 categories = ["development-tools", "gui"]
 repository = "https://github.com/bobisme/rite-ui"
-homepage = "https://github.com/bobisme/rite-ui"
+include = ["/src", "/README.md", "/LICENSE", "/Cargo.toml", "/Cargo.lock"]
 
 [[bin]]
 name = "rite-ui"
@@ -19,7 +19,7 @@ anyhow = "1.0"
 chrono = "0.4"
 gpui-kit = "0.13.0"
 notify-rust = "4.11"
-rite = { git = "https://github.com/bobisme/rite", tag = "v0.36.0", default-features = false }
+rite = { package = "rite-chat", version = "0.36.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"

@@ -10,15 +10,15 @@ cargo test
 
 ## Dependencies
 
-`rite` is a git dependency on a release tag of
-[bobisme/rite](https://github.com/bobisme/rite), with default features off,
-so its OpenTelemetry exporters are not built. To move to a new rite release,
-change the tag in `Cargo.toml`. To build against a local checkout while you
-change both, add a patch to `.cargo/config.toml` (keep it out of commits):
+rite comes from crates.io as `rite-chat` (the name `rite` was taken there),
+renamed back to `rite` in `Cargo.toml`, with default features off so its
+OpenTelemetry exporters are not built. To build against a local checkout
+while you change both, add a patch to `.cargo/config.toml` (keep it out of
+commits):
 
 ```toml
-[patch."https://github.com/bobisme/rite"]
-rite = { path = "../rite" }
+[patch.crates-io]
+rite-chat = { path = "../rite" }
 ```
 
 `Cargo.lock` started as a copy of bones-ui's, so the GPUI Kit crates match

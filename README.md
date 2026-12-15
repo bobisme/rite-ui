@@ -40,10 +40,11 @@ the same keys.
 You need a Rust toolchain. Then run:
 
 ```sh
-cargo install --git https://github.com/bobisme/rite-ui
+cargo install rite-ui
 ```
 
-Install the `rite` command line too, so agents have something to talk over.
+Install the `rite` command line too, so agents have something to talk over:
+`cargo install rite-chat` (the crate is `rite-chat`; the command is `rite`).
 
 ## Use
 
