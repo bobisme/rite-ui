@@ -53,6 +53,9 @@ rite-ui            # the channel you had open last time, else #general
 rite-ui backend    # open #backend
 ```
 
+With rite 0.37 or later, `rite gui` opens it too, in the background on the
+store `rite` is using. `rite gui -c @agent` opens your DM with that agent.
+
 Options:
 
 | Option | Effect |
