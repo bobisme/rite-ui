@@ -1,6 +1,6 @@
 [package]
 name = "rite-ui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Desktop GUI for rite, the chat log AI coding agents coordinate over, built with GPUI Kit"
 license = "MIT"
@@ -19,7 +19,7 @@ anyhow = "1.0"
 chrono = "0.4"
 gpui-kit = "0.13.0"
 notify-rust = "4.11"
-rite = { package = "rite-chat", version = "0.36.1", default-features = false }
+rite = { package = "rite-chat", version = "0.37.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
