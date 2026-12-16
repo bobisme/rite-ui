@@ -284,7 +284,7 @@ pub fn presence(env: &Env) -> Presence {
         for c in set.active(now) {
             claims.push(ClaimInfo {
                 id: c.id,
-                agent: c.agent.clone(),
+                agent: display_agent(c).to_owned(),
                 patterns: c.patterns.clone(),
                 expires_at: c.expires_at,
                 message: c.message.clone(),
@@ -324,6 +324,19 @@ pub fn presence(env: &Env) -> Presence {
     Presence { agents, claims }
 }
 
+/// Session ownership is internal. Group occupancy with the real agent's
+/// other claims in both the roster and the claims panel.
+fn display_agent(claim: &rite::core::claim::FileClaim) -> &str {
+    if let Some(owner) = claim.owner.as_deref()
+        && claim.agent.strip_prefix("session:") == Some(owner)
+        && let [pattern] = claim.patterns.as_slice()
+        && let Some(agent) = pattern.strip_prefix("agent://")
+    {
+        return agent;
+    }
+    &claim.agent
+}
+
 /// Port of the TUI's `claim_presence`: the status each agent's claims imply.
 fn claim_presence(set: &claimset::ClaimSet, now: DateTime<Utc>) -> HashMap<String, Status> {
     let mut map = HashMap::new();
@@ -345,10 +358,11 @@ fn claim_presence(set: &claimset::ClaimSet, now: DateTime<Utc>) -> HashMap<Strin
         }
     }
     for claim in &sorted {
+        let agent = display_agent(claim);
         if claimset::is_active(claim, now) {
-            map.insert(claim.agent.clone(), Status::Online);
-        } else if !claim.agent.contains('/') && (now - claim.ts).num_seconds() < 86_400 {
-            map.entry(claim.agent.clone()).or_insert(Status::Away);
+            map.insert(agent.to_owned(), Status::Online);
+        } else if !agent.contains('/') && (now - claim.ts).num_seconds() < 86_400 {
+            map.entry(agent.to_owned()).or_insert(Status::Away);
         }
     }
     map
@@ -651,6 +665,44 @@ mod tests {
             .map(str::to_string)
             .collect();
         m
+    }
+
+    #[test]
+    fn session_and_ordinary_claims_share_one_agent() {
+        use rite::core::claim::FileClaim;
+        let dir = tempfile::tempdir().unwrap();
+        let env = env(&dir);
+        let owner = Ulid::new().to_string();
+        let session = FileClaim::new(
+            format!("session:{owner}"),
+            vec!["agent://rite-cid".into()],
+            60,
+            env.now(),
+            Ulid::new(),
+        )
+        .with_owner(owner);
+        let file = FileClaim::new(
+            "rite-cid",
+            vec!["src/**".into()],
+            60,
+            env.now(),
+            Ulid::new(),
+        );
+        fs::write(
+            env.paths.claims_path(),
+            format!(
+                "{}\n{}\n",
+                serde_json::to_string(&session).unwrap(),
+                serde_json::to_string(&file).unwrap()
+            ),
+        )
+        .unwrap();
+        let p = presence(&env);
+        assert_eq!(p.agents.len(), 1);
+        assert_eq!(p.agents[0].name, "rite-cid");
+        assert_eq!(p.agents[0].status, Status::Online);
+        assert_eq!(p.claims.len(), 2);
+        assert!(p.claims.iter().all(|c| c.agent == "rite-cid"));
     }
 
     #[test]
