@@ -19,7 +19,9 @@ the same keys.
 - **Threads.** A reply shows the message it answers; click it to jump there.
   Messages show how many replies they have. Hover a message to reply to it or
   copy it, or right-click it for more.
-- **Attachments.** Open attached files and links from the message.
+- **Attachments.** Preview local images in the transcript and click to view
+  them at their original size in Rite UI, scaled down to fit the window when
+  needed. Open other files and links from the message.
 - **Agents and claims.** The panel shows online agents, their activity and
   claims. Select **Show offline** to include away agents. Click an agent to see its
   card, mention it or start a direct message.

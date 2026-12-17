@@ -19,11 +19,12 @@ use gpui_kit::component::{
     message_scroller::MessageScroller,
     text::TextView,
     tooltip::Tooltip,
-    v_flex,
+    v_flex, window_paddings,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use rite::core::message::{AttachmentContent, Message};
+use rite::core::message::{Attachment, AttachmentContent, Message};
+use std::path::Path;
 
 /// Avatar size in the transcript; the content column lines up after it.
 const AVATAR: f32 = 34.;
@@ -448,29 +449,12 @@ impl RiteApp {
         });
 
         let attachments = (!m.attachments.is_empty()).then(|| {
-            h_flex()
-                .flex_wrap()
-                .gap_2()
-                .pt_1()
-                .children(m.attachments.iter().enumerate().map(|(i, a)| {
-                    let (icon, missing) = match &a.content {
-                        AttachmentContent::Url { .. } => (Icon::new(IconName::Globe), false),
-                        AttachmentContent::Inline { .. } => (Icon::new(IconName::FileText), false),
-                        _ => (Icon::new(Lucide::Paperclip), !a.is_available()),
-                    };
-                    let content = a.content.clone();
-                    let name = a.name.clone();
-                    Button::new(SharedString::from(format!("att-{id}-{i}")))
-                        .outline()
-                        .xsmall()
-                        .icon(icon)
-                        .label(if missing {
-                            format!("{} (missing)", a.name)
-                        } else {
-                            a.name.clone()
-                        })
-                        .on_click(move |_, window, cx| open_attachment(&name, &content, window, cx))
-                }))
+            h_flex().flex_wrap().items_start().gap_2().pt_1().children(
+                m.attachments
+                    .iter()
+                    .enumerate()
+                    .map(|(i, a)| render_attachment(format!("att-{id}-{i}"), a, cx)),
+            )
         });
 
         let actions = {
@@ -721,13 +705,162 @@ impl RiteApp {
     }
 }
 
-/// Open an attachment: files and URLs with the system, inline content in a
-/// dialog.
-fn open_attachment(name: &str, content: &AttachmentContent, window: &mut Window, cx: &mut App) {
-    match content {
+fn render_attachment(id: String, attachment: &Attachment, cx: &App) -> AnyElement {
+    let icon = match &attachment.content {
+        AttachmentContent::Url { .. } => Icon::new(IconName::Globe),
+        AttachmentContent::Inline { .. } => Icon::new(IconName::FileText),
+        _ => Icon::new(Lucide::Paperclip),
+    };
+    let owned_attachment = attachment.clone();
+    let open = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+        open_attachment(&owned_attachment, window, cx);
+    };
+    let available = attachment.is_available();
+    let button = Button::new(SharedString::from(id.clone()))
+        .outline()
+        .xsmall()
+        .icon(icon)
+        .label(if available {
+            attachment.name.clone()
+        } else {
+            format!("{} (missing)", attachment.name)
+        })
+        .on_click(open.clone());
+    let Some(path) = image_attachment_path(attachment) else {
+        return button.into_any_element();
+    };
+
+    let theme = cx.theme();
+    let preview_id = SharedString::from(format!("{id}-preview"));
+    // Keep decoded images with their transcript elements rather than in the global cache.
+    let preview = image_cache(retain_all(preview_id.clone()))
+        .w(u(240.))
+        .max_w_full()
+        .child(
+            div()
+                .id(preview_id)
+                .w_full()
+                .h(u(144.))
+                .rounded(theme.radius)
+                .overflow_hidden()
+                .bg(theme.muted)
+                .cursor_pointer()
+                .on_click(open)
+                .test_support()
+                .child(attachment_image(path, cx)),
+        );
+    v_flex()
+        .gap_1()
+        .max_w_full()
+        .items_start()
+        .child(preview)
+        .child(button)
+        .into_any_element()
+}
+
+fn attachment_image(path: &Path, cx: &App) -> Img {
+    let muted = cx.theme().muted_foreground;
+    img(path)
+        .size_full()
+        .object_fit(ObjectFit::Contain)
+        .with_fallback(move || {
+            h_flex()
+                .id("preview-unavailable")
+                .size_full()
+                .justify_center()
+                .text_xs()
+                .text_color(muted)
+                .test_support()
+                .child("Preview unavailable")
+                .into_any_element()
+        })
+}
+
+fn image_attachment_path(attachment: &Attachment) -> Option<&Path> {
+    let AttachmentContent::File { path } = &attachment.content else {
+        return None;
+    };
+    let path = Path::new(path);
+    let has_image_extension = |path: &Path| {
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| {
+                Img::extensions()
+                    .iter()
+                    .any(|e| ext.eq_ignore_ascii_case(e))
+            })
+    };
+    ((has_image_extension(path) || has_image_extension(Path::new(&attachment.name)))
+        && path.is_file())
+    .then_some(path)
+}
+
+fn open_attachment(attachment: &Attachment, window: &mut Window, cx: &mut App) {
+    if let Some(path) = image_attachment_path(attachment) {
+        let path = path.to_path_buf();
+        let name = attachment.name.clone();
+        let cache = RetainAllImageCache::new(cx);
+        window.open_dialog(cx, move |dialog, window, cx| {
+            // Measure GPUI's intrinsic display size, including its SVG raster scale.
+            // The measured element and the visible image share one decode.
+            let natural = img(path.as_path())
+                .image_cache(&cache)
+                .into_any_element()
+                .layout_as_root(AvailableSpace::min_size(), window, cx);
+            let natural = if natural.width > px(0.) && natural.height > px(0.) {
+                natural
+            } else {
+                size(theme::zpx(200., cx), theme::zpx(48., cx))
+            };
+
+            let viewport = window.viewport_size();
+            let insets = window_paddings(window);
+            let margin = cx.theme().spacing_tokens().lg;
+            let padding = theme::zpx(12., cx);
+            let horizontal_chrome = padding * 2. + px(2.); // padding and border
+            let vertical_chrome = padding * 2. + theme::zpx(48., cx);
+            let max_width =
+                (viewport.width - insets.left - insets.right - margin * 2. - horizontal_chrome)
+                    .max(px(1.));
+            let max_height =
+                (viewport.height - insets.top - insets.bottom - margin * 2. - vertical_chrome)
+                    .max(px(1.));
+            let scale = (max_width / natural.width)
+                .min(max_height / natural.height)
+                .min(1.);
+            let fitted = size(natural.width * scale, natural.height * scale);
+            let dialog_width = fitted.width.max(theme::zpx(96., cx)) + horizontal_chrome;
+
+            dialog
+                .title(div().pr_6().truncate().child(name.clone()))
+                .centered()
+                .w(dialog_width)
+                .p(padding)
+                .child(
+                    h_flex().w_full().justify_center().child(
+                        div()
+                            .id("attachment-image")
+                            .w(fitted.width)
+                            .h(fitted.height)
+                            .flex_none()
+                            .rounded(cx.theme().radius)
+                            .overflow_hidden()
+                            .bg(cx.theme().muted)
+                            .test_support()
+                            .child(
+                                attachment_image(&path, cx)
+                                    .image_cache(&cache)
+                                    .id("image-frame"),
+                            ),
+                    ),
+                )
+        });
+        return;
+    }
+    match &attachment.content {
         AttachmentContent::Url { url } => cx.open_url(url),
         AttachmentContent::File { path } => {
-            if std::path::Path::new(path).exists() {
+            if Path::new(path).exists() {
                 cx.open_url(&format!("file://{path}"));
             } else {
                 window.push_notification(
@@ -744,7 +877,7 @@ fn open_attachment(name: &str, content: &AttachmentContent, window: &mut Window,
                 language.clone().unwrap_or_default(),
                 content
             );
-            let name = name.to_string();
+            let name = attachment.name.clone();
             window.open_dialog(cx, move |dialog, _, cx| {
                 dialog.title(name.clone()).w(theme::zpx(820., cx)).child(
                     div()

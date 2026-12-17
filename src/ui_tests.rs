@@ -8,7 +8,7 @@ use chrono::Utc;
 use gpui_kit::component::Root;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AppContext as _, Entity, TestAppContext, WindowHandle, px, size};
-use rite::core::message::Message;
+use rite::core::message::{Attachment, Message};
 use rite::env::{Clock, Env, Identity};
 use std::time::Duration;
 use ulid::Ulid;
@@ -99,6 +99,91 @@ fn type_text(cx: &mut TestAppContext, h: WindowHandle<Root>, text: &str) {
 fn poll(cx: &mut TestAppContext, view: &Entity<RiteApp>) {
     view.update(cx, |v, cx| v.test_poll(cx));
     cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+async fn local_image_attachments_show_previews_and_fit_the_viewer(cx: &mut TestAppContext) {
+    let (dir, env) = setup();
+    let image = dir.path().join("cached-image");
+    std::fs::write(
+        &image,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="red"/></svg>"#,
+    )
+    .unwrap();
+    let portrait = dir.path().join("portrait.svg");
+    std::fs::write(
+        &portrait,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1200"><rect width="600" height="1200" fill="red"/></svg>"#,
+    )
+    .unwrap();
+    let broken = dir.path().join("broken.png");
+    std::fs::write(&broken, b"not an image").unwrap();
+    let missing = dir.path().join("missing.png");
+    let message = msg("alice", "general", "See attached").with_attachments(vec![
+        Attachment::file("Picture.SVG", image.to_str().unwrap()),
+        Attachment::file("Damaged image", broken.to_str().unwrap()),
+        Attachment::file("missing.png", missing.to_str().unwrap()),
+        Attachment::url("remote.png", "https://example.com/remote.png"),
+        Attachment::file("portrait.svg", portrait.to_str().unwrap()),
+    ]);
+    post(&env, &message);
+    let (h, _) = open_app(cx, env, None);
+
+    cx.run_until_parked();
+    cx.update_window(h.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let id = message.id;
+        let preview = window.find(format!("att-{id}-0-preview")).bounds();
+        let filename = window.find(format!("att-{id}-0")).bounds();
+        assert!(preview.size.height > px(0.));
+        assert!(preview.bottom() <= filename.top());
+        assert!(
+            window
+                .within(format!("att-{id}-0-preview"))
+                .try_find("preview-unavailable")
+                .is_none()
+        );
+        window
+            .within(format!("att-{id}-1-preview"))
+            .find("preview-unavailable");
+        assert!(window.try_find(format!("att-{id}-2-preview")).is_none());
+        assert!(window.try_find(format!("att-{id}-3-preview")).is_none());
+        window.find(format!("att-{id}-2"));
+        window.find(format!("att-{id}-3"));
+    })
+    .unwrap();
+
+    let id = message.id;
+    for target in [format!("att-{id}-0-preview"), format!("att-{id}-0")] {
+        cx.update_window(h.into(), |_, window, cx| window.click(target, cx))
+            .unwrap();
+        cx.run_until_parked();
+        cx.update_window(h.into(), |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(
+                window.find("attachment-image").bounds().size,
+                size(px(80.), px(40.))
+            );
+            assert!(window.find("surface").bounds().size.width < px(160.));
+            window.press("escape", cx);
+            assert!(window.try_find("attachment-image").is_none());
+        })
+        .unwrap();
+    }
+
+    cx.update_window(h.into(), |_, window, cx| {
+        window.click(format!("att-{id}-4-preview"), cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(h.into(), |_, window, cx| {
+        window.render_frame(cx);
+        let viewer = window.find("attachment-image").bounds().size;
+        assert!(viewer.width > px(200.));
+        assert!(viewer.height < window.viewport_size().height);
+        assert!((viewer.height - viewer.width * 2.).abs() <= px(2.));
+    })
+    .unwrap();
 }
 
 #[gpui_kit::test]
