@@ -10,6 +10,7 @@ use crate::theme::u;
 use gpui_kit::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _,
     button::{Button, ButtonVariants as _},
+    checkbox::Checkbox,
     h_flex,
     input::Input,
     scroll::ScrollableElement as _,
@@ -247,7 +248,7 @@ impl RiteApp {
 
     fn render_agents(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
-        let tree = store::agent_tree(&self.presence.agents);
+        let tree = store::agent_tree(&self.presence.agents, self.show_offline);
         let card = self
             .focused_agent
             .clone()
@@ -257,6 +258,18 @@ impl RiteApp {
         v_flex()
             .id("agents-scroll")
             .size_full()
+            .child(
+                h_flex().px_3().py_2().flex_none().child(
+                    Checkbox::new("show-offline")
+                        .small()
+                        .label("Show offline")
+                        .checked(self.show_offline)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.show_offline = *checked;
+                            cx.notify();
+                        })),
+                ),
+            )
             .children(card)
             .when(empty, |d| {
                 d.child(
@@ -266,6 +279,8 @@ impl RiteApp {
                         .text_color(theme.muted_foreground)
                         .child(if self.presence_loading {
                             "Reading claims…"
+                        } else if !self.show_offline {
+                            "No agents online."
                         } else {
                             "Nobody has held a claim in the last day."
                         }),

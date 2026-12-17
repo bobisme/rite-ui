@@ -265,6 +265,7 @@ pub struct RiteApp {
     presence: Presence,
     presence_loading: bool,
     panel_tab: PanelTab,
+    show_offline: bool,
     /// The agent picked in the panel (from a mention or the list).
     focused_agent: Option<String>,
     flash: Option<(Ulid, Instant)>,
@@ -369,6 +370,7 @@ impl RiteApp {
             presence: Presence::default(),
             presence_loading: true,
             panel_tab: PanelTab::Agents,
+            show_offline: false,
             focused_agent: None,
             flash: None,
             window_active: true,

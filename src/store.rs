@@ -381,7 +381,7 @@ pub struct AgentRow {
     pub info: Option<AgentInfo>,
 }
 
-pub fn agent_tree(agents: &[AgentInfo]) -> Vec<AgentRow> {
+pub fn agent_tree(agents: &[AgentInfo], show_offline: bool) -> Vec<AgentRow> {
     #[derive(Default)]
     struct Node {
         info: Option<AgentInfo>,
@@ -412,8 +412,15 @@ pub fn agent_tree(agents: &[AgentInfo]) -> Vec<AgentRow> {
     }
     let mut root = Node::default();
     for a in agents {
+        if !show_offline && a.status != Status::Online {
+            continue;
+        }
         let mut cur = &mut root;
-        for seg in a.name.split('/') {
+        // Keep full addresses without adding inactive parent rows.
+        for seg in a
+            .name
+            .splitn(if show_offline { usize::MAX } else { 1 }, '/')
+        {
             cur = cur.children.entry(seg.to_string()).or_default();
         }
         cur.info = Some(a.clone());
@@ -796,11 +803,15 @@ mod tests {
             status: s,
             message: None,
         };
-        let rows = agent_tree(&[
+        let agents = [
             a("lead", Status::Away),
             a("lead/0/w", Status::Online),
             a("solo", Status::Online),
-        ]);
+        ];
+        let online = agent_tree(&agents, false);
+        assert_eq!(online.len(), 2);
+        assert_eq!(online[0].label, "lead/0/w");
+        let rows = agent_tree(&agents, true);
         let got: Vec<_> = rows.iter().map(|r| (r.depth, r.path.as_str())).collect();
         assert_eq!(
             got,
