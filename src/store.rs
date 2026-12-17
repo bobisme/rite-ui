@@ -295,9 +295,7 @@ pub fn presence(env: &Env) -> Presence {
         for entry in rite::core::statuses::latest_per_agent(entries).into_values() {
             let msg = (!entry.message.is_empty()).then(|| entry.message.clone());
             if entry.is_valid(now) {
-                map.entry(entry.agent)
-                    .and_modify(|(_, m)| *m = msg.clone())
-                    .or_insert((Status::Online, msg));
+                map.insert(entry.agent, (Status::Online, msg));
             } else if entry.is_recently_expired(now) {
                 map.entry(entry.agent).and_modify(|(_, m)| {
                     if m.is_none() {
