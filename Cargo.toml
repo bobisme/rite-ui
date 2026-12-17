@@ -19,7 +19,7 @@ anyhow = "1.0"
 chrono = "0.4"
 gpui-kit = "0.13.0"
 notify-rust = "4.11"
-rite = { package = "rite-chat", version = "0.37.1", default-features = false }
+rite = { package = "rite-chat-core", version = "=0.37.1", path = "../rite/crates/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"

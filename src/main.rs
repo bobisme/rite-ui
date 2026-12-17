@@ -135,7 +135,7 @@ fn post_effects(args: &[String]) -> Option<i32> {
     if let Some(agent) = agent {
         env = env.with_identity(rite::core::identity::Identity::named(agent));
     }
-    match rite::cli::post::run_effects(&env, &channel, &id, no_hooks) {
+    match rite::post::run_effects(&env, &channel, &id, no_hooks) {
         Ok(()) => Some(0),
         Err(e) => {
             eprintln!("rite-ui post-effects: {e:#}");

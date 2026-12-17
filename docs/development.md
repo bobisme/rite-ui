@@ -10,16 +10,9 @@ cargo test
 
 ## Dependencies
 
-rite comes from crates.io as `rite-chat` (the name `rite` was taken there),
-renamed back to `rite` in `Cargo.toml`, with default features off so its
-OpenTelemetry exporters are not built. To build against a local checkout
-while you change both, add a patch to `.cargo/config.toml` (keep it out of
-commits):
-
-```toml
-[patch.crates-io]
-rite-chat = { path = "../rite" }
-```
+The dependency named `rite` is `rite-chat-core` from the sibling checkout
+at `../rite/crates/core`. Cargo uses the version in `Cargo.toml` when
+packaging, so publish the matching core before releasing the desktop app.
 
 `Cargo.lock` started as a copy of bones-ui's, so the GPUI Kit crates match
 what bones-ui builds with.
@@ -61,7 +54,7 @@ what bones-ui builds with.
   `USER`. The open channel is marked read only while the window is active.
 - **Loading.** A channel shows its last 400 messages, or more when that
   is needed to show every unread one. "Show older" shows 400 more.
-- **Sending.** Messages are sent with `rite::cli::post::post_detached`, as
+- **Sending.** Messages are sent with `rite::post::post_detached`, as
   `USER` with the `human` label. That function appends the message, then
   starts the current executable as
   `rite-ui --agent NAME post-effects --channel C --id ID` to run hooks, pushes

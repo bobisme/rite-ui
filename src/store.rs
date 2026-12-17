@@ -222,7 +222,7 @@ pub fn send(env: &Env, channel: &str, body: &str, reply_to: Option<Ulid>) -> Res
     use rite::core::post::Draft;
     let body = body.trim();
     anyhow::ensure!(!body.is_empty(), "Nothing to send");
-    rite::cli::post::post_detached(
+    rite::post::post_detached(
         env,
         Draft {
             agent: env.identity.user().to_string(),
