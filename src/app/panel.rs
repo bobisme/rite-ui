@@ -166,7 +166,7 @@ impl RiteApp {
             )
             .children(
                 info.and_then(|i| i.message.clone())
-                    .map(|m| div().text_sm().text_color(theme.blue).child(m)),
+                    .map(|m| div().text_sm().text_color(theme.foreground).child(m)),
             )
             .when(!claims.is_empty(), |d| {
                 d.child(
@@ -285,8 +285,11 @@ impl RiteApp {
                     Some(Status::Online) => icons::agent_color(&row.path, cx),
                     _ => theme.muted_foreground,
                 };
-                v_flex()
+                h_flex()
                     .id(SharedString::from(format!("agent-{}", row.path)))
+                    .items_center()
+                    .gap_2()
+                    .text_sm()
                     .mx_1()
                     .px_2()
                     .py_1()
@@ -295,27 +298,24 @@ impl RiteApp {
                     .cursor_pointer()
                     .when(selected, |d| d.bg(theme.sidebar_accent))
                     .hover(|s| s.bg(theme.sidebar_accent.opacity(0.6)))
+                    .child(dot(status, cx))
                     .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .text_sm()
-                            .child(dot(status, cx))
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .truncate()
-                                    .text_color(color)
-                                    .child(row.label.clone()),
-                            ),
+                        div()
+                            .min_w_0()
+                            .when(msg.is_some(), |d| d.flex_none().max_w(relative(0.6)))
+                            .truncate()
+                            .text_color(color)
+                            .child(row.label.clone()),
                     )
                     .children(msg.map(|m| {
-                        div()
-                            .pl(u(16.))
-                            .text_xs()
-                            .truncate()
-                            .text_color(theme.blue)
-                            .child(m)
+                        h_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .items_center()
+                            .gap_2()
+                            .text_color(theme.muted_foreground)
+                            .child("·")
+                            .child(div().min_w_0().truncate().child(m))
                     }))
                     .on_click(move |_, _, cx| {
                         let path = path.clone();
