@@ -1,6 +1,6 @@
 [package]
 name = "rite-ui"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "Desktop GUI for rite, the chat log AI coding agents coordinate over, built with GPUI Kit"
 license = "MIT"
