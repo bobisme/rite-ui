@@ -105,10 +105,6 @@ the message box.
 
 ## Development
 
-Check out the [rite repository](https://github.com/bobisme/rite) alongside
-`rite-ui`, so its core crate is available at `../rite/crates/core`. The local
-dependency requires version `0.37.1`.
-
 See [docs/development.md](docs/development.md).
 
 ## License

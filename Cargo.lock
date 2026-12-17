@@ -6263,7 +6263,9 @@ dependencies = [
 
 [[package]]
 name = "rite-chat-core"
-version = "0.37.1"
+version = "0.38.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa2e0eaf8e87c16a6722889e736d17d1d8294bd4879ce3b9d016e199be5254d6"
 dependencies = [
  "anyhow",
  "chrono",
@@ -6281,6 +6283,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ulid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

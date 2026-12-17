@@ -10,9 +10,12 @@ cargo test
 
 ## Dependencies
 
-The dependency named `rite` is `rite-chat-core` from the sibling checkout
-at `../rite/crates/core`. Cargo uses the version in `Cargo.toml` when
-packaging, so publish the matching core before releasing the desktop app.
+The dependency named `rite` is `rite-chat-core` from crates.io. To test
+changes in a sibling Rite checkout, run:
+
+```sh
+cargo test --config 'patch.crates-io.rite-chat-core.path="../rite/crates/core"'
+```
 
 `Cargo.lock` started as a copy of bones-ui's, so the GPUI Kit crates match
 what bones-ui builds with.
