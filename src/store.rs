@@ -414,11 +414,8 @@ pub fn agent_tree(agents: &[AgentInfo], show_offline: bool) -> Vec<AgentRow> {
             continue;
         }
         let mut cur = &mut root;
-        // Keep full addresses without adding inactive parent rows.
-        for seg in a
-            .name
-            .splitn(if show_offline { usize::MAX } else { 1 }, '/')
-        {
+        // A hidden ancestor still groups its online descendants.
+        for seg in a.name.split('/') {
             cur = cur.children.entry(seg.to_string()).or_default();
         }
         cur.info = Some(a.clone());
@@ -807,15 +804,37 @@ mod tests {
             a("solo", Status::Online),
         ];
         let online = agent_tree(&agents, false);
-        assert_eq!(online.len(), 2);
-        assert_eq!(online[0].label, "lead/0/w");
+        assert_eq!(online.len(), 4);
+        assert!(online[0].info.is_none());
+        assert!(online[1].info.is_none());
+        assert_eq!(online[2].label, "w");
+        assert_eq!(online[2].path, "lead/0/w");
+        assert_eq!(online[2].depth, 2);
         let rows = agent_tree(&agents, true);
+        assert_eq!(rows[0].info.as_ref().unwrap().status, Status::Away);
         let got: Vec<_> = rows.iter().map(|r| (r.depth, r.path.as_str())).collect();
         assert_eq!(
             got,
             [(0, "lead"), (1, "lead/0"), (2, "lead/0/w"), (0, "solo")]
         );
         assert!(rows[1].info.is_none());
+    }
+
+    #[test]
+    fn online_workers_keep_their_full_identity_and_activity_under_each_lead() {
+        let agents = ["beta/sub", "alpha/sub", "alpha", "beta"].map(|name| AgentInfo {
+            name: name.into(),
+            status: Status::Online,
+            message: Some(format!("Working as {name}")),
+        });
+        let rows = agent_tree(&agents, false);
+        let labels: Vec<_> = rows.iter().map(|r| (r.depth, r.label.as_str())).collect();
+        assert_eq!(labels, [(0, "alpha"), (1, "sub"), (0, "beta"), (1, "sub")]);
+        for row in rows {
+            let info = row.info.unwrap();
+            assert_eq!(row.path, info.name);
+            assert_eq!(info.message, Some(format!("Working as {}", row.path)));
+        }
     }
 
     #[test]
