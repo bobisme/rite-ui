@@ -815,7 +815,7 @@ impl RiteApp {
                 self.rebuild_rows(false, cx);
             }
             Ok(_) | Err(_) => {
-                // Rewritten (a sync merge): read it again, keep the view.
+                // Rewritten (a merge or a restored backup): read it again, keep the view.
                 if let Ok(loaded) = store::load_channel(&self.env, &cur) {
                     let shown = self.messages.len() - self.start;
                     self.messages = loaded.messages;
