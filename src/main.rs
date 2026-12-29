@@ -19,6 +19,10 @@ use gpui_kit::*;
 
 const USAGE: &str = "usage: rite-ui [CHANNEL] [--light|--dark] [--data-dir DIR]";
 
+/// One for the UI thread, and one for background work.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+const MALLOC_ARENAS: libc::c_int = 2;
+
 fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -75,6 +79,7 @@ fn main() {
         eprintln!("rite-ui: {e:#}");
         std::process::exit(1);
     }
+    limit_malloc_arenas();
     let settings = settings::Settings::load();
     application().with_assets(icons::AppAssets).run(move |cx| {
         init(cx);
@@ -107,6 +112,19 @@ fn main() {
         .detach_and_log_err(cx);
         cx.activate(true);
     });
+}
+
+/// Make every thread share two malloc arenas. GPUI runs background work on
+/// one thread per core, and glibc would give each its own arena, which keeps
+/// the memory freed after parsing a large log. On 64 cores, re-reading a 21 MB
+/// claims log left about 53 MB behind on every thread.
+fn limit_malloc_arenas() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: mallopt only sets an allocator parameter. It runs before GPUI
+    // starts its threads.
+    if unsafe { libc::mallopt(libc::M_ARENA_MAX, MALLOC_ARENAS) } == 0 {
+        tracing::warn!("could not limit malloc arenas; memory use may grow");
+    }
 }
 
 /// `[--agent NAME] post-effects --channel C --id ID [--no-hooks]`: apply a

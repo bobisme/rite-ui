@@ -6301,6 +6301,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "gpui-kit",
+ "libc",
  "notify-rust",
  "rite-chat-core",
  "serde",
